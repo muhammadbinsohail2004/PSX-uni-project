@@ -1,0 +1,16 @@
+.streamlit/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.env
+.venv/
+venv/
+*.db
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+*.zip
