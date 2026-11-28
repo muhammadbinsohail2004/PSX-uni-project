@@ -1,156 +1,70 @@
-# PSX Stock Analysis Platform
+# PSX Financial Dashboard
 
-A powerful stock analysis tool for Pakistani Stock Exchange (PSX) stocks with flexible data import, technical analysis, and performance metrics.
+Full-stack dashboard for Pakistan Stock Exchange data: FastAPI backend, React front end, SQLite/MySQL via SQLAlchemy.
 
-## Features
+## Quick start
 
-### Data Management
-- **CSV/Excel Import**: Copy-paste or file upload daily price data
-- **Local SQLite Database**: Persistent storage of all stock data
-- **Data Validation**: Automatic checks for missing dates, duplicates, anomalies
+### Backend
 
-### Analysis Capabilities
-**Performance Metrics**
-- Total return and annualized return
-- Time-weighted return (TWR)
-- Maximum drawdown and recovery time
-- Sharpe ratio and Sortino ratio
-
-**Risk Metrics**
-- Volatility (daily and annualized)
-- Downside deviation
-- Value at Risk (VaR)
-- Conditional VaR (CVaR/Expected Shortfall)
-
-**Market-Relative Metrics**
-- Beta (overall and rolling)
-- Alpha (CAPM)
-- Correlation with KSE-100
-- Tracking error and Information ratio
-- Up/down capture ratios
-
-**Technical Analysis**
-- Moving averages (SMA, EMA)
-- Momentum indicators (RSI, MACD)
-- Volatility regimes
-- Relative strength analysis
-
-### Timeline Flexibility
-- Custom date range selection
-- Rolling window analysis (20/60/120/252 days)
-- Regime-based filtering
-- Event study capabilities
-
-## Quick Start
-
-### 1. Setup
-```bash
-python -m venv venv
-venv\Scripts\activate
+```powershell
+cd C:\Users\ABC\Desktop\psx_project
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 2. Initialize Database
-```bash
-python -c "from app.database.init_db import init_database; init_database()"
+API docs: http://127.0.0.1:8000/docs
+
+### Front end
+
+```powershell
+cd frontend
+npm install
+copy .env.example .env
+npm run dev
 ```
 
-### 3. Run Frontend
-```bash
-streamlit run frontend/dashboard.py
+Open http://127.0.0.1:5173
+
+Set `VITE_API_URL=http://localhost:8000` in `frontend/.env`, or leave it unset and use the Vite dev proxy (same paths as the API).
+
+### Start everything with one click on Windows
+
+The repository includes [`start_psx_dashboard.bat`](./start_psx_dashboard.bat), which starts XAMPP, the FastAPI backend, the Vite frontend, and then opens the dashboard in your browser.
+
+Before using it:
+
+1. Make sure XAMPP is installed in `C:\xampp`. If it is installed elsewhere, open the batch file and change the `XAMPP_DIR` default near the top.
+2. Confirm that `.venv` and `frontend/node_modules` have been set up using the commands above.
+3. Double-click `start_psx_dashboard.bat`.
+
+To create a desktop icon, right-click the batch file, choose **Show more options → Send to → Desktop (create shortcut)**. You can rename the shortcut to **PSX Financial Dashboard**. Keep the backend and frontend command windows open while using the dashboard; closing either one stops that part of the application.
+
+### Data loaders
+
+Nothing scrapes on page load. In the UI, open **Data** and run **EOD loader** or **Historical loader**, or call:
+
+- `POST /admin/run/eod`
+- `POST /admin/run/historical`
+- `GET /admin/status`
+
+Market watch, index boxes, and intraday series refresh every 10 minutes in the UI.
+
+## Layout
+
+| Path | Purpose |
+|------|---------|
+| `app/main.py` | REST API |
+| `app/admin_jobs.py` | Background loader jobs for the Data panel |
+| `app/scraper/psx_scraper.py` | PSX scraping (import-safe; test block under `__main__`) |
+| `app/loader/load_data.py` | Persist symbols, EOD, historical, market watch |
+| `app/analytics/` | Top performers, series helpers |
+| `frontend/` | React + TypeScript + Vite dashboard (`FRONTEND_PLAN.txt`) |
+
+## Database
+
+Run table creation once if needed:
+
+```powershell
+python -m app.database.create_tables
 ```
-
-The dashboard will open at `http://localhost:8501`
-
-### 4. Import Data
-- In the dashboard, go to "Data Import" section
-- Upload CSV/Excel with columns: `date`, `close`, `high`, `low`, `open`, `volume` (optional)
-- System validates and stores data
-
-## Data Format
-
-**CSV/Excel columns (minimum)**:
-- `date` (YYYY-MM-DD)
-- `close` (float)
-- `high` (float)
-- `low` (float)
-- `open` (float)
-- `volume` (integer, optional)
-
-**Example**:
-```
-date,open,high,low,close,volume
-2024-01-01,100.00,105.00,99.00,103.50,1000000
-2024-01-02,103.50,106.00,102.00,105.00,1200000
-```
-
-## Project Structure
-```
-.
-├── app/
-│   ├── api/              # FastAPI endpoints
-│   ├── analysis/         # Analysis engines
-│   ├── database/         # SQLAlchemy models & ORM
-│   └── models/           # Pydantic data models
-├── frontend/
-│   └── dashboard.py      # Streamlit app
-├── data/
-│   └── stocks.db         # SQLite database
-├── tests/                # Unit tests
-└── requirements.txt
-```
-
-## Key Modules
-
-### Analysis Engine (`app/analysis/`)
-- `technical.py` - Technical indicators
-- `performance.py` - Return and performance metrics
-- `risk.py` - Volatility and drawdown analysis
-- `market_relative.py` - Beta, alpha, correlation
-- `signals.py` - Trading signals and momentum
-
-### Database (`app/database/`)
-- `models.py` - SQLAlchemy ORM models
-- `session.py` - Database session management
-- `queries.py` - Optimized query functions
-
-### API (`app/api/`)
-- `routes.py` - REST endpoints for data upload, analysis
-- `dependencies.py` - Shared dependencies
-
-## Configuration
-
-Edit `app/config.py` to customize:
-- Database location
-- Risk-free rate for Sharpe ratio
-- Benchmark symbol (default: KSE-100)
-- Analysis windows and thresholds
-
-## Workflow
-
-1. **Upload Data** → CSV/Excel with price history
-2. **Validate** → System checks for errors
-3. **Store** → Saved to SQLite
-4. **Analyze** → Run any analysis on flexible timelines
-5. **Visualize** → Charts, tables, export to CSV
-
-## Extending Analysis
-
-Add custom analyses in `app/analysis/` modules:
-1. Create analysis function with signature: `analyze(df: pd.DataFrame, kwargs) -> Dict`
-2. Register in `app/api/routes.py`
-3. Add to Streamlit dashboard tabs
-
-## Performance Notes
-- Dashboard loads instantly for <10k rows/symbol
-- Re-analyze on-demand (no pre-computation needed)
-- Filter by date/symbol before analysis for speed
-
-## Known Limitations & Future Work
-- Single-stock analysis (no portfolio tracking per your requirement)
-- Manual data import (auto-sync PSX API can be added later)
-- Basic charting (can integrate Plotly/Altair for advanced viz)
-- CAPM alpha depends on daily benchmark data accuracy
-
-## Support
-For issues or feature requests, check the issue tracker or contact the development team.

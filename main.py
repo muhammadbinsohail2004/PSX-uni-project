@@ -1,16 +1,7 @@
-"""Entry point for FastAPI application"""
-import sys
-import os
+from fastapi import FastAPI
+app = FastAPI()
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from app.api.routes import app
-from app.config import API_HOST, API_PORT
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(
-        app,
-        host=API_HOST,
-        port=API_PORT,
-    )
+@app.get("/") # Call the get method belonging to app, and give it the string "/".
+def home():
+    return {"Hello": "World"}
+#Because FastAPI uses / to identify which URL this function should respond to.
